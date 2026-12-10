@@ -1,0 +1,136 @@
+---
+# Mirrors install_terraform_versions; only the names and the download URLs differ.
+# jscpd:ignore-start
+#------------------------------------------------------------------------------
+# Remove requested items
+#------------------------------------------------------------------------------
+- name: Ensure OpenTofu versions absent
+  ansible.builtin.file:
+    path: '{{ avinode_devenv_prefix }}/bin/tofu{{ _tofu_item }}'
+    state: absent
+  become: '{{ avinode_devenv_become_for_all }}'
+  loop: '{{ install_opentofu_versions.absent }}'
+  loop_control:
+    loop_var: _tofu_item
+  when: install_opentofu_versions.absent is defined
+  tags:
+    - avinode_devenv_install_opentofu
+
+- name: Ensure OpenTofu symlinks absent
+  ansible.builtin.file:
+    path: '{{ avinode_devenv_prefix }}/bin/{{ _tofu_item }}'
+    state: absent
+  become: '{{ avinode_devenv_become_for_all }}'
+  loop: '{{ install_opentofu_versions.absent_symlinks }}'
+  loop_control:
+    loop_var: _tofu_item
+  when: install_opentofu_versions.absent_symlinks is defined
+  tags:
+    - avinode_devenv_install_opentofu
+
+- name: Setting OpenTofu install absent names fact
+  set_fact:
+    _install_opentofu_absent_names: >-
+      {{ (install_opentofu_versions.absent | map('regex_replace', '^(.*)$', 'tofu\1'))
+          + install_opentofu_versions.absent_symlinks | list }}
+  tags:
+    - avinode_devenv_install_opentofu
+
+- name: Ensure absent bash completions for OpenTofu
+  ansible.builtin.file:
+    path: '{{ avinode_devenv_prefix }}/etc/bash_completion.d/{{ _item }}.sh'
+    state: absent
+  become: '{{ avinode_devenv_become_for_all }}'
+  loop: '{{ _install_opentofu_absent_names }}'
+  loop_control:
+    loop_var: _item
+  tags:
+    - avinode_devenv_install_opentofu
+
+- name: Ensure absent Zsh completions for OpenTofu
+  ansible.builtin.file:
+    path: '{{ avinode_devenv_prefix }}/share/zsh/site-functions/_{{ _item }}'
+    state: absent
+  become: '{{ avinode_devenv_become_for_all }}'
+  loop: '{{ _install_opentofu_absent_names }}'
+  loop_control:
+    loop_var: _item
+  tags:
+    - avinode_devenv_install_opentofu
+
+
+#------------------------------------------------------------------------------
+# Install
+#------------------------------------------------------------------------------
+- name: Ensure OpenTofu versions installed
+  include_tasks: process-install.yaml
+  vars:
+    bin_file: '{{ avinode_devenv_prefix }}/bin/tofu{{ _tofu_item }}'
+    go_arch: '{{ avinode_devenv_go_arch }}'
+    go_platform: '{{ avinode_devenv_go_platform }}'
+    version: '{{ _tofu_item }}'
+  loop: '{{ install_opentofu_versions.installed }}'
+  loop_control:
+    loop_var: _tofu_item
+  when: install_opentofu_versions.installed is defined
+  tags:
+    - avinode_devenv_install_opentofu
+
+- name: Ensure OpenTofu symlinks
+  ansible.builtin.file:
+    path: '{{ avinode_devenv_prefix }}/bin/{{ _tofu_item.key }}'
+    src: '{{ avinode_devenv_prefix }}/bin/tofu{{ _tofu_item.value }}'
+    state: link
+  become: '{{ avinode_devenv_become_for_all }}'
+  loop: '{{ install_opentofu_versions.symlinks | dict2items }}'
+  loop_control:
+    loop_var: _tofu_item
+  when: install_opentofu_versions.symlinks is defined
+  tags:
+    - avinode_devenv_install_opentofu
+
+
+#------------------------------------------------------------------------------
+# Setup shell completions
+#------------------------------------------------------------------------------
+- name: Setting OpenTofu install present symlinks fact
+  set_fact:
+    _install_opentofu_present_symlink_names: >-
+      {{ (install_opentofu_versions.installed | map('regex_replace', '^(.*)$', 'tofu\1'))
+          + install_opentofu_versions.symlinks | list }}
+  tags:
+    - avinode_devenv_install_opentofu
+
+- name: Ensure bash completions for OpenTofu
+  ansible.builtin.template:
+    dest: '{{ avinode_devenv_prefix }}/etc/bash_completion.d/{{ _item }}.sh'
+    group: '{{ avinode_devenv_default_group }}'
+    mode: '0644'
+    owner: '{{ avinode_devenv_default_owner }}'
+    src: tofu-completion.sh.j2
+  vars:
+    executable_file: '{{ avinode_devenv_prefix }}/bin/{{ _item }}'
+  become: '{{ avinode_devenv_become_for_all }}'
+  loop: '{{ _install_opentofu_present_symlink_names }}'
+  loop_control:
+    loop_var: _item
+  tags:
+    - avinode_devenv_install_opentofu
+
+- name: Ensure Zsh completions for OpenTofu
+  ansible.builtin.template:
+    dest: '{{ avinode_devenv_prefix }}/share/zsh/site-functions/_{{ _item }}'
+    group: '{{ avinode_devenv_default_group }}'
+    mode: '0644'
+    owner: '{{ avinode_devenv_default_owner }}'
+    src: tofu-completion.zsh.j2
+  vars:
+    executable_file: '{{ avinode_devenv_prefix }}/bin/{{ _item }}'
+  become: '{{ avinode_devenv_become_for_all }}'
+  loop: '{{ _install_opentofu_present_symlink_names }}'
+  loop_control:
+    loop_var: _item
+  tags:
+    - avinode_devenv_install_opentofu
+# jscpd:ignore-end
+...

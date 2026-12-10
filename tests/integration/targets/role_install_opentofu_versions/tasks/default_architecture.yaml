@@ -1,0 +1,129 @@
+---
+# Mirrors role_install_terraform_versions/tasks/default_architecture.yaml.
+# jscpd:ignore-start
+- name: Ensure required tools are installed.
+  ansible.builtin.apt:
+    cache_valid_time: 86400  # 24 hours
+    name: [unzip, zsh]
+    state: present
+    update_cache: true
+  when: ansible_os_family == 'Debian'
+
+- name: Testing 'avinode.devenv.install_opentofu_versions'
+  block:
+    # -------------------------------------------------------------------------
+    # Arrange
+    # -------------------------------------------------------------------------
+    - name: Create temporary test directory
+      ansible.builtin.tempfile:
+        state: directory
+        suffix: .install-opentofu-integration-tests
+      register: _tmp_test_dir
+    - ansible.builtin.set_fact:
+        avinode_devenv_prefix: '{{ _tmp_test_dir.path }}'
+    - ansible.builtin.include_role:
+        name: avinode.devenv.baseline
+
+    # -------------------------------------------------------------------------
+    # Test install
+    # -------------------------------------------------------------------------
+    - name: Executing `install_opentofu_versions` to test installs
+      ansible.builtin.import_role:
+        name: avinode.devenv.install_opentofu_versions
+      vars:
+        install_opentofu_versions:
+          absent: []
+          absent_symlinks: []
+          installed:
+            - '1.6.2'
+            - '1.13.5'
+          symlinks:
+            tofu: '1.13.5'
+            tofu1.6: '1.6.2'
+            tofu1.13: '1.13.5'
+
+    - name: Test installed tofu executables.
+      ansible.builtin.command:
+        cmd: '{{ _tmp_test_dir.path }}/bin/{{ item.key }} version'
+      register: _ver_check
+      failed_when: ('OpenTofu v' + item.value) not in _ver_check.stdout
+      loop: '{{ _cmd_versions | dict2items }}'
+      vars:
+        _cmd_versions:
+          tofu: '1.13.5'
+          tofu1.6: '1.6.2'
+          tofu1.6.2: '1.6.2'
+          tofu1.13: '1.13.5'
+          tofu1.13.5: '1.13.5'
+
+    - name: Test that Bash completions can be sourced.
+      ansible.builtin.shell:
+        cmd: '/bin/bash -c "source {{ _tmp_test_dir.path }}/etc/bash_completion.d/{{ item }}.sh"'
+      loop: [tofu, tofu1.6, tofu1.6.2, tofu1.13, tofu1.13.5]
+
+    - name: Test that Zsh completions can be sourced.
+      ansible.builtin.shell:
+        cmd: '/bin/zsh -c "source {{ _tmp_test_dir.path }}/share/zsh/site-functions/_{{ item }}"'
+      loop: [tofu, tofu1.6, tofu1.6.2, tofu1.13, tofu1.13.5]
+
+    # -------------------------------------------------------------------------
+    # Test uninstall (drop the 1.6.2 migration version)
+    # -------------------------------------------------------------------------
+    - name: Executing `install_opentofu_versions` to test uninstalls
+      ansible.builtin.include_role:
+        name: avinode.devenv.install_opentofu_versions
+      vars:
+        install_opentofu_versions:
+          absent:
+            - '1.6.2'
+          absent_symlinks:
+            - tofu1.6
+          installed:
+            - '1.13.5'
+          symlinks:
+            tofu: '1.13.5'
+            tofu1.13: '1.13.5'
+
+    - name: Test that the files for uninstalled versions have been deleted.
+      ansible.builtin.stat:
+        path: '{{ item }}'
+      register: _test_file_stats
+      failed_when: _test_file_stats.stat.exists
+      loop:
+        - '{{ _tmp_test_dir.path }}/bin/tofu1.6'
+        - '{{ _tmp_test_dir.path }}/bin/tofu1.6.2'
+        - '{{ _tmp_test_dir.path }}/etc/bash_completion.d/tofu1.6.sh'
+        - '{{ _tmp_test_dir.path }}/etc/bash_completion.d/tofu1.6.2.sh'
+        - '{{ _tmp_test_dir.path }}/share/zsh/site-functions/_tofu1.6'
+        - '{{ _tmp_test_dir.path }}/share/zsh/site-functions/_tofu1.6.2'
+
+    - name: Test that the bin files for the other versions still exist.
+      ansible.builtin.stat:
+        path: '{{ _tmp_test_dir.path }}/bin/{{ item }}'
+      register: _test_file_stats
+      failed_when: |
+        not (_test_file_stats.stat.exists and _test_file_stats.stat.executable)
+      loop: [tofu, tofu1.13, tofu1.13.5]
+
+    - name: Test that the completion files for the other versions still exist.
+      ansible.builtin.stat:
+        path: '{{ item }}'
+      register: _test_file_stats
+      failed_when: not _test_file_stats.stat.exists
+      loop:
+        - '{{ _tmp_test_dir.path }}/etc/bash_completion.d/tofu.sh'
+        - '{{ _tmp_test_dir.path }}/etc/bash_completion.d/tofu1.13.5.sh'
+        - '{{ _tmp_test_dir.path }}/share/zsh/site-functions/_tofu'
+        - '{{ _tmp_test_dir.path }}/share/zsh/site-functions/_tofu1.13.5'
+
+  always:
+    - name: Delete temporary test directory
+      ansible.builtin.file:
+        path: '{{ _tmp_test_dir.path }}'
+        state: absent
+  vars:
+    avinode_devenv_become_for_all: false
+    avinode_devenv_default_group: '{{ ansible_user_gid }}'
+    avinode_devenv_default_owner: '{{ ansible_user_id }}'
+# jscpd:ignore-end
+...

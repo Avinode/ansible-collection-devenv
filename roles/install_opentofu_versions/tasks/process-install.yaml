@@ -1,0 +1,80 @@
+---
+# Mirrors install_terraform_versions; only the names and the download URLs differ.
+# jscpd:ignore-start
+- name: Check if OpenTofu binary exists ({{ version }})
+  ansible.builtin.stat:
+    path: '{{ bin_file }}'
+  register: _tofu_stat
+  tags:
+    - avinode_devenv_install_opentofu
+
+- name: Check OpenTofu version ({{ version }})
+  changed_when: false
+  command: '{{ bin_file }} version'
+  failed_when: false
+  register: _tofu_version
+  tags:
+    - avinode_devenv_install_opentofu
+
+- name: Install OpenTofu version
+  vars:
+    _tofu_release_url: https://github.com/opentofu/opentofu/releases/download/v{{ version }}
+  block:
+    - name: Create temporary build directory ({{ version }})
+      ansible.builtin.tempfile:
+        state: directory
+        suffix: .tofu-{{ version }}
+      changed_when: false
+      register: _tmp_dir
+
+    - name: Download OpenTofu zip file ({{ version }})
+      ansible.builtin.get_url:
+        checksum: sha256:{{ _tofu_release_url }}/tofu_{{ version }}_SHA256SUMS
+        dest: '{{ _tmp_dir.path }}'
+        mode: '0600'
+        url: '{{ _tofu_release_url }}/tofu_{{ version }}_{{ go_platform }}_{{ _arch }}.zip'
+      failed_when: false
+      register: _tofu_zip
+      when: not (_tofu_zip.changed | d(false))
+      loop: '{{ go_arch }}'
+      loop_control:
+        loop_var: _arch
+
+    - name: Check successfull download
+      fail:
+        msg: "Could not find file to download for OpenTofu {{ version }}."
+      when: (_tofu_zip.results | selectattr("changed", "equalto", true)) | length != 1
+
+    - name: Unzip OpenTofu zip file ({{ version }})
+      ansible.builtin.unarchive:
+        dest: '{{ _tmp_dir.path }}'
+        mode: '0755'
+        remote_src: yes
+        src: '{{ (_tofu_zip.results | selectattr("changed", "equalto", true) | first).dest }}'
+
+    - name: Copy OpenTofu executable to bin/ directory ({{ version }})
+      ansible.builtin.copy:
+        dest: '{{ bin_file }}'
+        group: '{{ avinode_devenv_default_group }}'
+        mode: '0755'
+        owner: '{{ avinode_devenv_default_owner }}'
+        remote_src: yes
+        src: '{{ _tmp_dir.path }}/tofu'
+      become: '{{ avinode_devenv_become_for_all }}'
+
+  always:
+    - name: Delete temporary build directory ({{ version }})
+      ansible.builtin.file:
+        path: '{{ _tmp_dir.path }}'
+        state: absent
+      changed_when: false
+    - name: Unset variables # Need to be cleared to not interfere with next invokation
+      set_fact:
+        _tofu_zip:
+  when: >-
+    not _tofu_stat.stat.exists
+      or 'OpenTofu v' + version not in _tofu_version.stdout
+  tags:
+    - avinode_devenv_install_opentofu
+# jscpd:ignore-end
+...
