@@ -1,0 +1,4 @@
+---
+- name: OpenTofu default architecture
+  ansible.builtin.include_tasks: default_architecture.yaml
+...

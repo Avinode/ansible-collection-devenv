@@ -1,0 +1,14 @@
+---
+install_opentofu_versions:
+  absent: []
+    # - '1.6.2'
+  installed: []
+    # - '1.6.2'
+    # - '1.13.5'
+  absent_symlinks: []
+    # tofu1.6
+  symlinks: {}
+    # tofu: '1.13.5'
+    # tofu1.6: '1.6.2'
+    # tofu1.13: '1.13.5'
+...
