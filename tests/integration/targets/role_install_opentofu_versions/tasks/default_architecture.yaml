@@ -36,11 +36,11 @@
           absent_symlinks: []
           installed:
             - '1.6.2'
-            - '1.13.5'
+            - '1.13.11'
           symlinks:
-            tofu: '1.13.5'
+            tofu: '1.13.11'
             tofu1.6: '1.6.2'
-            tofu1.13: '1.13.5'
+            tofu1.13: '1.13.11'
 
     - name: Test installed tofu executables.
       ansible.builtin.command:
@@ -50,21 +50,21 @@
       loop: '{{ _cmd_versions | dict2items }}'
       vars:
         _cmd_versions:
-          tofu: '1.13.5'
+          tofu: '1.13.11'
           tofu1.6: '1.6.2'
           tofu1.6.2: '1.6.2'
-          tofu1.13: '1.13.5'
-          tofu1.13.5: '1.13.5'
+          tofu1.13: '1.13.11'
+          tofu1.13.11: '1.13.11'
 
     - name: Test that Bash completions can be sourced.
       ansible.builtin.shell:
         cmd: '/bin/bash -c "source {{ _tmp_test_dir.path }}/etc/bash_completion.d/{{ item }}.sh"'
-      loop: [tofu, tofu1.6, tofu1.6.2, tofu1.13, tofu1.13.5]
+      loop: [tofu, tofu1.6, tofu1.6.2, tofu1.13, tofu1.13.11]
 
     - name: Test that Zsh completions can be sourced.
       ansible.builtin.shell:
         cmd: '/bin/zsh -c "source {{ _tmp_test_dir.path }}/share/zsh/site-functions/_{{ item }}"'
-      loop: [tofu, tofu1.6, tofu1.6.2, tofu1.13, tofu1.13.5]
+      loop: [tofu, tofu1.6, tofu1.6.2, tofu1.13, tofu1.13.11]
 
     # -------------------------------------------------------------------------
     # Test uninstall (drop the 1.6.2 migration version)
@@ -79,10 +79,10 @@
           absent_symlinks:
             - tofu1.6
           installed:
-            - '1.13.5'
+            - '1.13.11'
           symlinks:
-            tofu: '1.13.5'
-            tofu1.13: '1.13.5'
+            tofu: '1.13.11'
+            tofu1.13: '1.13.11'
 
     - name: Test that the files for uninstalled versions have been deleted.
       ansible.builtin.stat:
@@ -103,7 +103,7 @@
       register: _test_file_stats
       failed_when: |
         not (_test_file_stats.stat.exists and _test_file_stats.stat.executable)
-      loop: [tofu, tofu1.13, tofu1.13.5]
+      loop: [tofu, tofu1.13, tofu1.13.11]
 
     - name: Test that the completion files for the other versions still exist.
       ansible.builtin.stat:
@@ -112,9 +112,9 @@
       failed_when: not _test_file_stats.stat.exists
       loop:
         - '{{ _tmp_test_dir.path }}/etc/bash_completion.d/tofu.sh'
-        - '{{ _tmp_test_dir.path }}/etc/bash_completion.d/tofu1.13.5.sh'
+        - '{{ _tmp_test_dir.path }}/etc/bash_completion.d/tofu1.13.11.sh'
         - '{{ _tmp_test_dir.path }}/share/zsh/site-functions/_tofu'
-        - '{{ _tmp_test_dir.path }}/share/zsh/site-functions/_tofu1.13.5'
+        - '{{ _tmp_test_dir.path }}/share/zsh/site-functions/_tofu1.13.11'
 
   always:
     - name: Delete temporary test directory
