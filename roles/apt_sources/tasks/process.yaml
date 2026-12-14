@@ -7,9 +7,7 @@
     install_recommends: false
     name:
       - ca-certificates
-      - curl
       - gnupg
-      - software-properties-common
     state: present
     update_cache: '{{ avinode_devenv_packages_update_cache }}'
   become: '{{ avinode_devenv_become_for_all }}'
