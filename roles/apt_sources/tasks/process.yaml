@@ -6,7 +6,6 @@
   ansible.builtin.apt:
     install_recommends: false
     name:
-      - apt-transport-https
       - ca-certificates
       - curl
       - gnupg
