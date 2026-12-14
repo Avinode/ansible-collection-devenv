@@ -91,44 +91,6 @@
   when: avinode_apt_sources_kubernetes
 
 
-  # -- NodeJS 20 --
-- name: Ensure Node.js's GPG key for Apt
-  ansible.builtin.apt_key:
-    id: '0x2F59B5F99B1BE0B4'
-    url: 'https://deb.nodesource.com/gpgkey/nodesource-repo.gpg.key'
-    state: present
-  become: '{{ avinode_devenv_become_for_all }}'
-  notify: update_apt_cache
-  when: avinode_apt_sources_nodejs20
-
-- name: Ensure Node.js's 20.x Apt repository
-  ansible.builtin.apt_repository:
-    repo: "deb https://deb.nodesource.com/node_20.x nodistro main"
-    state: present
-  become: '{{ avinode_devenv_become_for_all }}'
-  notify: update_apt_cache
-  when: avinode_apt_sources_nodejs20
-
-
-  # -- Yarn --
-- name: Ensure Yarns's GPG key for Apt
-  ansible.builtin.apt_key:
-    id: '0x1646B01B86E50310'
-    url: https://dl.yarnpkg.com/debian/pubkey.gpg
-    state: present
-  become: '{{ avinode_devenv_become_for_all }}'
-  notify: update_apt_cache
-  when: avinode_apt_sources_yarn
-
-- name: Ensure Yarns's Apt repository
-  ansible.builtin.apt_repository:
-    repo: "deb https://dl.yarnpkg.com/debian stable main"
-    state: present
-  become: '{{ avinode_devenv_become_for_all }}'
-  notify: update_apt_cache
-  when: avinode_apt_sources_yarn
-
-
   # -- HashiCorp --
 - name: Ensure HashiCorp's GPG key for Apt
   ansible.builtin.apt_key:
