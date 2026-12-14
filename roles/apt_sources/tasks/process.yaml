@@ -9,7 +9,9 @@
       - ca-certificates
       - gnupg
     state: present
-    update_cache: '{{ avinode_devenv_packages_update_cache }}'
+    # Fresh hosts and containers have empty package lists
+    update_cache: true
+    cache_valid_time: 3600
   become: '{{ avinode_devenv_become_for_all }}'
 
 
