@@ -1,6 +1,7 @@
 ---
 - name: Ensure python3-venv is installed on Debian OS family.
   ansible.builtin.apt:
+    install_recommends: false
     name: python3-venv
     state: present
   become: '{{ avinode_devenv_become_for_all }}'
